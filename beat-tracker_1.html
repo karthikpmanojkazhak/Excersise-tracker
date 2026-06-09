@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<title>Beat Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Beat Tracker"/>
+<meta name="theme-color" content="#080b14"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#080b14;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;min-height:100vh;padding-top:env(safe-area-inset-top)}
+button{border:none;cursor:pointer;font-family:inherit}
+input{font-family:inherit;outline:none}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+
+.app{max-width:448px;margin:0 auto;padding-bottom:80px;background:linear-gradient(180deg,#080b14,#0a0d1a);min-height:100vh}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;padding:32px 20px 8px}
+.header-left p{color:#475569;font-size:10px;text-transform:uppercase;letter-spacing:.2em;margin-bottom:2px}
+.header-title{font-size:26px;font-weight:900;color:#f8fafc}
+.header-date{color:#475569;font-size:12px;margin-top:2px}
+.cheat-badge{display:flex;flex-direction:column;align-items:center;border-radius:16px;padding:10px 12px;min-width:68px;transition:all .3s}
+.cheat-badge.active{background:rgba(120,53,15,.3);border:1px solid rgba(180,83,9,.4)}
+.cheat-badge.inactive{background:rgba(30,41,59,.5);border:1px solid #1e293b}
+.cheat-badge .icon{font-size:24px}
+.cheat-badge.inactive .icon{filter:grayscale(1);opacity:.3}
+.cheat-badge .count{font-size:14px;font-weight:900;margin-top:2px}
+.cheat-badge.active .count{color:#fcd34d}
+.cheat-badge.inactive .count{color:#475569}
+.cheat-badge .label{font-size:10px}
+.cheat-badge.active .label{color:#f59e0b}
+.cheat-badge.inactive .label{color:#334155}
+
+/* Hero */
+.hero{margin:12px 16px 0;border-radius:24px;padding:20px;position:relative;overflow:hidden;background:linear-gradient(135deg,#0f1629,#0d1121);border:1px solid rgba(99,102,241,.15)}
+.hero-inner{display:flex;align-items:center;gap:16px}
+.ring-wrap{position:relative;flex-shrink:0;width:96px;height:96px}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-label{font-size:9px;color:#64748b}
+.ring-val{font-size:14px;font-weight:900;color:#cbd5e1;font-family:monospace}
+.beat-label{color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.2em;margin-bottom:4px}
+.beat-num{font-size:52px;font-weight:900;font-family:monospace;line-height:1;background:linear-gradient(135deg,#c4b5fd,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.beat-sub{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.beat-day-txt{color:#64748b;font-size:12px}
+.penalty-pill{display:inline-flex;align-items:center;gap:4px;background:rgba(120,53,15,.4);border:1px solid rgba(154,52,18,.4);color:#fdba74;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px}
+.penalty-dot{width:6px;height:6px;background:#fb923c;border-radius:50%;display:inline-block;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Penalty bar */
+.penalty-bar{margin-top:16px;border-radius:16px;padding:12px 16px;background:rgba(120,53,15,.2);border:1px solid rgba(154,52,18,.3)}
+.penalty-bar-top{display:flex;justify-content:space-between;margin-bottom:8px}
+.penalty-bar-label{color:rgba(253,186,116,.8);font-size:12px}
+.penalty-bar-count{color:#fdba74;font-weight:900;font-family:monospace;font-size:14px}
+.penalty-bar-track{display:flex;gap:3px;flex-wrap:wrap}
+.penalty-seg{height:6px;border-radius:3px;background:rgba(249,115,22,.6)}
+
+/* Stats row */
+.stats-row{margin-top:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat-box{border-radius:12px;padding:10px 0;text-align:center;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
+.stat-label{color:#475569;font-size:9px;text-transform:uppercase;letter-spacing:.1em}
+.stat-val{font-weight:900;font-family:monospace;font-size:13px;margin-top:2px}
+.c-amber{color:#fbbf24}.c-emerald{color:#34d399}.c-violet{color:#a78bfa}.c-sky{color:#38bdf8}
+
+/* Missed banner */
+.missed-banner{margin:12px 16px 0;border-radius:16px;padding:12px 16px;display:flex;align-items:flex-start;gap:12px;background:rgba(120,53,15,.2);border:1px solid rgba(154,52,18,.3)}
+.missed-banner p{color:#fed7aa;font-size:14px}
+
+/* Main button */
+.main-btn{display:block;width:calc(100% - 32px);margin:16px 16px 0;padding:16px 0;border-radius:16px;font-weight:700;font-size:15px;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#fff;box-shadow:0 8px 32px rgba(109,40,217,.3);transition:transform .1s}
+.main-btn:active{transform:scale(.97)}
+
+/* Chart */
+.chart-wrap{padding:20px 16px 0}
+.section-label{color:#475569;font-size:10px;text-transform:uppercase;letter-spacing:.2em;margin-bottom:8px}
+.chart-box{border-radius:16px;padding:16px;background:#0e1120;border:1px solid rgba(99,102,241,.1)}
+
+/* History */
+.history{padding:20px 16px 0}
+.history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.history-count{color:#475569;font-size:11px}
+.empty{text-align:center;padding:64px 0}
+.empty-icon{font-size:48px;opacity:.2;margin-bottom:12px}
+.empty-txt{color:#475569;font-size:14px;line-height:1.6}
+.empty-txt span{color:#a78bfa}
+.entries{display:flex;flex-direction:column;gap:8px}
+
+/* Milestone */
+.milestone{display:flex;align-items:center;gap:8px;padding:8px 4px}
+.milestone-line{flex:1;height:1px;background:rgba(120,53,15,.5)}
+.milestone-txt{color:rgba(245,158,11,.7);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em}
+
+/* Entry card */
+.entry-card{border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;transition:background .2s}
+.entry-card.is-today{background:rgba(109,40,217,.1);border:1px solid rgba(109,40,217,.3)}
+.entry-card.normal{background:rgba(15,18,30,.9);border:1px solid rgba(30,41,59,.8)}
+.entry-dot{width:4px;height:40px;border-radius:2px;flex-shrink:0;opacity:.8}
+.dot-success{background:#10b981}.dot-fail{background:#f43f5e}.dot-leave{background:#38bdf8}
+.entry-info{flex:1;min-width:0}
+.entry-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.entry-day{font-weight:700;font-family:monospace;font-size:13px;color:#f8fafc}
+.tag{font-size:10px;padding:2px 6px;border-radius:4px;font-weight:700}
+.tag-half{background:rgba(120,53,15,.5);border:1px solid rgba(154,52,18,.5);color:#fb923c}
+.tag-missed{background:#1e293b;color:#64748b;border:1px solid #334155;font-weight:400}
+.tag-today{color:#a78bfa;background:rgba(109,40,217,.2);border:1px solid rgba(109,40,217,.4);font-weight:600}
+.entry-meta{display:flex;align-items:center;gap:8px;margin-top:4px}
+.entry-date{color:#475569;font-size:11px}
+.entry-weight{color:#64748b;font-size:11px;font-family:monospace}
+.entry-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.status-badge{font-size:11px;font-weight:600;padding:4px 8px;border-radius:8px}
+.badge-success{background:rgba(6,78,59,.8);color:#34d399;border:1px solid rgba(16,185,129,.3)}
+.badge-fail{background:rgba(136,19,55,.8);color:#fb7185;border:1px solid rgba(244,63,94,.3)}
+.badge-leave{background:rgba(7,89,133,.8);color:#7dd3fc;border:1px solid rgba(56,189,248,.3)}
+.edit-btn{background:none;border:none;cursor:pointer;font-size:14px;padding:6px;border-radius:8px;color:#334155}
+.reset-btn{display:block;width:100%;margin-top:16px;padding:8px;background:none;border:none;cursor:pointer;color:#334155;font-size:12px;font-family:inherit}
+.reset-btn:hover{color:#f43f5e}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;z-index:50;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.modal-sheet{background:#0e1120;border:1px solid rgba(100,100,150,.25);border-radius:24px 24px 0 0;width:100%;max-width:448px;padding:24px 24px 40px;display:flex;flex-direction:column;gap:20px}
+.modal-handle{width:48px;height:6px;background:#334155;border-radius:3px;margin:0 auto}
+.modal-title-group{text-align:center}
+.modal-subtitle{color:#64748b;font-size:10px;text-transform:uppercase;letter-spacing:.2em;margin-bottom:4px}
+.modal-title{font-size:28px;font-weight:900;font-family:monospace;color:#a78bfa}
+.modal-sub{display:inline-block;margin-top:4px;font-size:11px;background:rgba(120,53,15,.5);color:#fcd34d;border:1px solid rgba(180,83,9,.5);padding:2px 12px;border-radius:999px}
+.modal-warn{border-radius:16px;padding:12px 16px;background:rgba(120,53,15,.3);border:1px solid rgba(154,52,18,.4)}
+.modal-warn p{color:#fdba74;font-size:14px}
+.modal-info{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:8px 16px;text-align:center;color:#94a3b8;font-size:12px}
+.modal-info span{color:#fbbf24;font-weight:700}
+
+/* Status picker */
+.status-picker{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.sp-btn{padding:16px 0;border-radius:16px;border:2px solid;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600;font-size:12px;transition:all .15s;background:none}
+.sp-btn:active{transform:scale(.95)}
+.sp-btn.off{border-color:#334155;background:#1e293b;color:#64748b}
+.sp-btn.success{border-color:#10b981;background:rgba(6,78,59,.4);color:#6ee7b7}
+.sp-btn.fail{border-color:#f43f5e;background:rgba(136,19,55,.4);color:#fda4af}
+.sp-btn.leave{border-color:#38bdf8;background:rgba(7,89,133,.4);color:#7dd3fc}
+.sp-btn .sp-icon{font-size:24px}
+
+/* Weight input */
+.weight-group label{color:#94a3b8;font-size:10px;text-transform:uppercase;letter-spacing:.2em;display:block;margin-bottom:8px}
+.weight-group label span{color:#475569;text-transform:none;letter-spacing:normal}
+.weight-wrap{position:relative}
+.weight-input{width:100%;background:rgba(30,41,59,.8);border:1px solid #475569;border-radius:12px;padding:14px 52px 14px 16px;color:#fff;font-size:20px;font-family:monospace;transition:border .2s}
+.weight-input:focus{border-color:#7c3aed}
+.weight-unit{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#64748b;font-size:14px}
+
+/* Modal buttons */
+.modal-btns{display:flex;gap:12px}
+.btn-cancel{flex:1;padding:14px 0;border-radius:16px;background:#1e293b;color:#94a3b8;font-weight:600;font-size:14px}
+.btn-confirm{flex:2;padding:14px 0;border-radius:16px;font-weight:700;font-size:14px;background:linear-gradient(135deg,#6d28d9,#4f46e5);color:#fff}
+.btn-confirm:disabled{background:#1e293b;color:#475569;cursor:not-allowed}
+.btn-danger{flex:2;padding:14px 0;border-radius:16px;font-weight:700;font-size:14px;background:#be123c;color:#fff}
+
+/* Toast */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:200;padding:10px 20px;border-radius:999px;font-size:14px;box-shadow:0 8px 32px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap;max-width:90vw;transition:opacity .3s}
+.toast-cheat{background:linear-gradient(90deg,#f59e0b,#fde047);color:#111;font-weight:700}
+.toast-fail{background:#881337;color:#fff}
+.toast-success{background:#065f46;color:#fff}
+.toast-info{background:#1e293b;color:#e2e8f0;border:1px solid #334155}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="modal"></div>
+<div id="toast" style="display:none"></div>
+
+<script>
+// ── Utilities ────────────────────────────────────────────────────────────────
+const getTodayStr=()=>new Date().toISOString().slice(0,10);
+const daysBetween=(d1,d2)=>{
+  const a=new Date(d1+"T00:00:00"),b=new Date(d2+"T00:00:00");
+  return Math.round((b-a)/86400000);
+};
+const fmtDate=s=>{
+  const[y,m,d]=s.split("-");
+  const mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return parseInt(d)+" "+mo[parseInt(m)-1]+" "+y;
+};
+const fmtBeat=x=>x%1===0?"Day "+x:"Day "+x.toFixed(1);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+// ── Algorithm ────────────────────────────────────────────────────────────────
+function recompute(entries){
+  let x=0,p=0,cheatDays=0;
+  const out=[];
+  for(const e of entries){
+    const display=x,prevX=x;
+    let halfStep=false,earnedCheat=0;
+    if(e.status==="fail"){
+      p+=2;
+    }else{
+      if(p>0){x=+(x+0.5).toFixed(1);p=Math.max(0,p-1);halfStep=true;}
+      else{x=+(x+1).toFixed(1);}
+      earnedCheat=Math.floor(x/20)-Math.floor(prevX/20);
+      cheatDays+=earnedCheat;
+    }
+    out.push({...e,display,afterX:x,afterP:p,halfStep,earnedCheat});
+  }
+  return{entries:out,x,p,cheatDays};
+}
+
+// ── State ────────────────────────────────────────────────────────────────────
+let entries=[];
+let modal=null;     // null | 'new' | {type:'edit',entry:{...}} | 'reset'
+let mStatus=null;   // modal: selected status
+let mWeight='';     // modal: weight input value
+let toastTimer=null;
+
+function load(){
+  try{const s=localStorage.getItem("beattracker-v3");if(s)entries=JSON.parse(s).entries||[];}catch(e){}
+}
+function save(){
+  try{localStorage.setItem("beattracker-v3",JSON.stringify({entries}));}catch(e){}
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function showToast(msg,type){
+  clearTimeout(toastTimer);
+  const el=document.getElementById("toast");
+  el.textContent=msg;
+  el.className="toast toast-"+(type||"info");
+  el.style.display="block";
+  toastTimer=setTimeout(()=>{el.style.display="none";},3000);
+}
+
+// ── SVG Helpers ───────────────────────────────────────────────────────────────
+function ringsvg(value,max,size=96,stroke=8){
+  const r=(size-stroke)/2,circ=2*Math.PI*r,pct=Math.min(1,value/max);
+  return`<svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#1e2235" stroke-width="${stroke}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none"
+      stroke="url(#pg)" stroke-width="${stroke}"
+      stroke-dasharray="${circ}" stroke-dashoffset="${circ*(1-pct)}"
+      stroke-linecap="round" style="transition:stroke-dashoffset .7s ease"/>
+    <defs><linearGradient id="pg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#818cf8"/><stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient></defs></svg>`;
+}
+
+function chartSvg(data){
+  if(data.length<2)return"";
+  const W=320,H=90,PX=28,PY=10;
+  const weights=data.map(d=>d.weight);
+  const minW=Math.min(...weights),maxW=Math.max(...weights),rng=maxW-minW||1;
+  const px=i=>PX+(i/(data.length-1))*(W-PX*2);
+  const py=w=>PY+((maxW-w)/rng)*(H-PY*2);
+  const pts=data.map((d,i)=>px(i)+","+py(d.weight)).join(" ");
+  let dots="";
+  data.forEach((d,i)=>{
+    dots+=`<circle cx="${px(i)}" cy="${py(d.weight)}" r="3.5" fill="#818cf8"/>`;
+    if(i===0||i===data.length-1||data.length<=5)
+      dots+=`<text x="${px(i)}" y="${H-1}" text-anchor="middle" font-size="7" fill="#3d4467">${esc(d.label)}</text>`;
+  });
+  const grids=[0,0.5,1].map(t=>`<line x1="${PX}" y1="${PY+(H-PY*2)*t}" x2="${W-PX}" y2="${PY+(H-PY*2)*t}" stroke="#1a1f35" stroke-width="1" stroke-dasharray="3,3"/>`).join("");
+  return`<div class="chart-box">
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#818cf8"/><stop offset="100%" stop-color="#a78bfa"/>
+      </linearGradient></defs>
+      <text x="2" y="${PY+4}" font-size="8" fill="#3d4467">${maxW}</text>
+      <text x="2" y="${H-PY+4}" font-size="8" fill="#3d4467">${minW}</text>
+      ${grids}
+      <polyline points="${pts}" fill="none" stroke="url(#lg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      ${dots}
+    </svg></div>`;
+}
+
+// ── Render Main ───────────────────────────────────────────────────────────────
+function renderMain(){
+  const {entries:comp,x,p,cheatDays}=recompute(entries);
+  const today=getTodayStr();
+  const lastRaw=entries[entries.length-1];
+  const missedCount=lastRaw?Math.max(0,daysBetween(lastRaw.calendarDate,today)-1):0;
+  const progressVal=(x>0&&x%20===0)?20:(x%20);
+  const lastWt=[...comp].reverse().find(e=>e.weight!=null);
+  const weightData=comp.filter(e=>e.weight!=null).map(e=>({label:fmtBeat(e.display),weight:e.weight}));
+  const successCount=comp.filter(e=>e.status==="success"||e.status==="leave").length;
+  const nextIsHalf=p>0;
+  const toNext=(x>0&&x%20===0)?"✓ Now!":((20-(x%20)).toFixed(x%1!==0?1:0))+"d";
+
+  // Penalty segments
+  let segs="";
+  const segCount=Math.min(p,20);
+  if(segCount>0){
+    const w=Math.max(6,96/segCount);
+    for(let i=0;i<segCount;i++) segs+=`<div class="penalty-seg" style="width:${w}%"></div>`;
+    if(p>20) segs+=`<span style="color:rgba(249,115,22,.5);font-size:10px;align-self:center;margin-left:4px">+${p-20}</span>`;
+  }
+
+  // History entries
+  let historyHtml="";
+  if(comp.length===0){
+    historyHtml=`<div class="empty">
+      <div class="empty-icon">📅</div>
+      <p class="empty-txt">No entries yet.<br>Tap <span>Mark New Day</span> to start Beat Day 0.</p>
+    </div>`;
+  }else{
+    let cards="";
+    [...comp].reverse().forEach(e=>{
+      if(e.earnedCheat>0){
+        cards+=`<div class="milestone">
+          <div class="milestone-line"></div>
+          <span class="milestone-txt">🎉 Cheat Day Earned</span>
+          <div class="milestone-line"></div>
+        </div>`;
+      }
+      const isToday=e.calendarDate===today;
+      const dotCls="dot-"+e.status;
+      const badgeCls="badge-"+e.status;
+      const badgeTxt=e.status==="success"?"✅ Success":e.status==="fail"?"❌ Failure":"🏥 Leave";
+      const tags=(e.halfStep?`<span class="tag tag-half">½</span>`:"")+
+        (e.auto?`<span class="tag tag-missed">missed</span>`:"")+
+        (isToday?`<span class="tag tag-today">today</span>`:"");
+      const weightTxt=e.weight!=null?`<span class="entry-weight">· ${e.weight} kg</span>`:"";
+      cards+=`<div class="entry-card ${isToday?"is-today":"normal"}" data-id="${esc(e.id)}">
+        <div class="entry-dot ${dotCls}"></div>
+        <div class="entry-info">
+          <div class="entry-tags">
+            <span class="entry-day">${esc(fmtBeat(e.display))}</span>${tags}
+          </div>
+          <div class="entry-meta">
+            <span class="entry-date">${esc(fmtDate(e.calendarDate))}</span>${weightTxt}
+          </div>
+        </div>
+        <div class="entry-actions">
+          <span class="status-badge ${badgeCls}">${badgeTxt}</span>
+          <button class="edit-btn" data-edit="${esc(e.id)}">✏️</button>
+        </div>
+      </div>`;
+    });
+    historyHtml=`<div class="entries">${cards}</div>
+      <button class="reset-btn" id="reset-btn">⚙️ Reset all data</button>`;
+  }
+
+  document.getElementById("app").innerHTML=`
+    <!-- Header -->
+    <div class="header">
+      <div class="header-left">
+        <p>Daily</p>
+        <p class="header-title">Beat Tracker</p>
+        <p class="header-date">${esc(fmtDate(today))}</p>
+      </div>
+      <div class="cheat-badge ${cheatDays>0?"active":"inactive"}">
+        <span class="icon">🎉</span>
+        <span class="count">${cheatDays}</span>
+        <span class="label">Cheat ${cheatDays!==1?"Days":"Day"}</span>
+      </div>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-inner">
+        <div class="ring-wrap">
+          ${ringsvg(progressVal,20,96,7)}
+          <div class="ring-center">
+            <span class="ring-label">/20</span>
+            <span class="ring-val">${progressVal%1===0?progressVal:progressVal.toFixed(1)}</span>
+          </div>
+        </div>
+        <div style="flex:1">
+          <p class="beat-label">Current Beat</p>
+          <p class="beat-num">${x%1===0?x:x.toFixed(1)}</p>
+          <div class="beat-sub">
+            <span class="beat-day-txt">Beat Day</span>
+            ${nextIsHalf?`<span class="penalty-pill"><span class="penalty-dot"></span>Penalty</span>`:""}
+          </div>
+        </div>
+      </div>
+
+      ${p>0?`<div class="penalty-bar">
+        <div class="penalty-bar-top">
+          <span class="penalty-bar-label">Penalty half-days in queue</span>
+          <span class="penalty-bar-count">${p}</span>
+        </div>
+        <div class="penalty-bar-track">${segs}</div>
+      </div>`:""}
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-label">Next step</div>
+          <div class="stat-val ${nextIsHalf?"c-amber":"c-emerald"}">${nextIsHalf?"+0.5":"+1.0"}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">To Cheat Day</div>
+          <div class="stat-val c-violet">${esc(toNext)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Last weight</div>
+          <div class="stat-val c-sky">${lastWt?lastWt.weight+"kg":"—"}</div>
+        </div>
+      </div>
+    </div>
+
+    ${missedCount>0?`<div class="missed-banner">
+      <span style="font-size:18px;margin-top:2px">⚠️</span>
+      <p><strong>${missedCount} missed day${missedCount>1?"s":""}</strong> — auto-filled as failures on next log.</p>
+    </div>`:""}
+
+    <!-- Mark New Day -->
+    <button class="main-btn" id="new-day-btn">➕  Mark New Day  ·  ${esc(fmtBeat(x))}</button>
+
+    ${weightData.length>=2?`<div class="chart-wrap">
+      <p class="section-label">Weight Trend</p>
+      ${chartSvg(weightData)}
+    </div>`:""}
+
+    <!-- History -->
+    <div class="history">
+      <div class="history-header">
+        <p class="section-label" style="margin-bottom:0">History</p>
+        ${comp.length>0?`<p class="history-count">${successCount}/${comp.length} success</p>`:""}
+      </div>
+      ${historyHtml}
+    </div>`;
+
+  // Attach event listeners
+  document.getElementById("new-day-btn").onclick=()=>openNewModal();
+  document.getElementById("reset-btn")?.addEventListener("click",()=>openResetModal());
+  document.querySelectorAll("[data-edit]").forEach(btn=>{
+    btn.onclick=e=>{
+      e.stopPropagation();
+      const id=btn.getAttribute("data-edit");
+      const entry=comp.find(e=>e.id===id);
+      if(entry) openEditModal(entry);
+    };
+  });
+}
+
+// ── Modal rendering ───────────────────────────────────────────────────────────
+function renderModal(){
+  const el=document.getElementById("modal");
+  if(!modal){el.innerHTML="";return;}
+
+  const isNew=modal==="new";
+  const isReset=modal==="reset";
+  const isEdit=modal&&modal.type==="edit";
+  const today=getTodayStr();
+  const lastRaw=entries[entries.length-1];
+  const missedCount=lastRaw?Math.max(0,daysBetween(lastRaw.calendarDate,today)-1):0;
+  const {x,p}=recompute(entries);
+
+  if(isReset){
+    el.innerHTML=`<div class="modal-overlay" id="modal-overlay">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div style="text-align:center;padding:8px 0">
+          <p style="font-size:40px">🗑️</p>
+          <p style="font-size:20px;font-weight:700;margin-top:8px">Reset All Data?</p>
+          <p style="color:#94a3b8;font-size:14px;margin-top:4px">All entries will be permanently deleted.</p>
+        </div>
+        <div class="modal-btns">
+          <button class="btn-cancel" id="m-cancel">Cancel</button>
+          <button class="btn-danger" id="m-reset-confirm">Yes, Reset Everything</button>
+        </div>
+      </div>
+    </div>`;
+    document.getElementById("modal-overlay").onclick=e=>{if(e.target.id==="modal-overlay")closeModal();};
+    document.getElementById("m-cancel").onclick=closeModal;
+    document.getElementById("m-reset-confirm").onclick=()=>{
+      entries=[];save();closeModal();renderMain();showToast("Data cleared.","info");
+    };
+    return;
+  }
+
+  const editEntry=isEdit?modal.entry:null;
+  const titleBeat=fmtBeat(isEdit?editEntry.display:x);
+  const isHalf=p>0&&!isEdit;
+
+  const spBtn=k=>`<button class="sp-btn ${mStatus===k?k:"off"}" data-status="${k}">
+    <span class="sp-icon">${k==="success"?"✅":k==="fail"?"❌":"🏥"}</span>
+    <span>${k==="success"?"Success":k==="fail"?"Failure":"Leave"}</span>
+  </button>`;
+
+  const weightHtml=mStatus&&mStatus!=="fail"?`
+    <div class="weight-group">
+      <label>Weight <span>(kg · optional)</span></label>
+      <div class="weight-wrap">
+        <input class="weight-input" type="number" id="weight-input"
+          value="${esc(mWeight)}" placeholder="72.5" step="0.1" min="20" max="300"/>
+        <span class="weight-unit">kg</span>
+      </div>
+    </div>`:"";
+
+  const missedWarn=isNew&&missedCount>0?`
+    <div class="modal-warn">
+      <p>⚠️ <strong>${missedCount} missed day${missedCount>1?"s":""}</strong> will be auto-filled as failures.</p>
+    </div>`:"";
+
+  const debtInfo=isNew&&p>0?`
+    <div class="modal-info">🔁 Penalty: <span>${p}</span> half-day${p>1?"s":""} pending</div>`:"";
+
+  el.innerHTML=`<div class="modal-overlay" id="modal-overlay">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title-group">
+        <p class="modal-subtitle">${isEdit?"Edit Entry":"Logging"}</p>
+        <p class="modal-title">${esc(titleBeat)}</p>
+        ${isEdit?`<p style="color:#94a3b8;font-size:13px;margin-top:2px">${esc(fmtDate(editEntry.calendarDate))}</p>`:""}
+        ${isHalf?`<span class="modal-sub">⚡ Penalty half-day</span>`:""}
+      </div>
+      ${missedWarn}${debtInfo}
+      <div class="status-picker">
+        ${spBtn("success")}${spBtn("fail")}${spBtn("leave")}
+      </div>
+      ${weightHtml}
+      <div class="modal-btns">
+        <button class="btn-cancel" id="m-cancel">Cancel</button>
+        <button class="btn-confirm ${!mStatus?"disabled":""}" id="m-confirm" ${!mStatus?"disabled":""}>
+          ${isEdit?"Save Changes":"Confirm →"}
+        </button>
+      </div>
+    </div>
+  </div>`;
+
+  // Overlay close
+  document.getElementById("modal-overlay").onclick=e=>{if(e.target.id==="modal-overlay")closeModal();};
+  document.getElementById("m-cancel").onclick=closeModal;
+
+  // Status buttons
+  document.querySelectorAll("[data-status]").forEach(btn=>{
+    btn.onclick=()=>{
+      mStatus=btn.getAttribute("data-status");
+      if(mStatus==="fail") mWeight="";
+      renderModal();
+      // Re-focus weight if needed
+      const wi=document.getElementById("weight-input");
+      if(wi) setTimeout(()=>wi.focus(),50);
+    };
+  });
+
+  // Weight input
+  const wi=document.getElementById("weight-input");
+  if(wi){
+    wi.oninput=e=>{mWeight=e.target.value;};
+    wi.value=mWeight;
+  }
+
+  // Confirm
+  document.getElementById("m-confirm").onclick=()=>{
+    if(!mStatus)return;
+    const w=mStatus!=="fail"&&mWeight!==""?parseFloat(mWeight):null;
+    const weight=isNaN(w)?null:w;
+    if(isEdit){
+      const idx=entries.findIndex(e=>e.id===editEntry.id);
+      if(idx>=0){
+        entries[idx]={...entries[idx],status:mStatus,weight:mStatus==="fail"?null:weight};
+        save();
+      }
+      closeModal();renderMain();showToast("Entry updated ✓","info");
+    }else{
+      const today=getTodayStr();
+      const lastR=entries[entries.length-1];
+      const missed=lastR?Math.max(0,daysBetween(lastR.calendarDate,today)-1):0;
+      if(missed>0&&lastR){
+        for(let i=1;i<=missed;i++){
+          const d=new Date(lastR.calendarDate+"T00:00:00");
+          d.setDate(d.getDate()+i);
+          entries.push({id:uid(),calendarDate:d.toISOString().slice(0,10),status:"fail",weight:null,auto:true});
+        }
+      }
+      const oldCheat=recompute(entries).cheatDays;
+      entries.push({id:uid(),calendarDate:today,status:mStatus,weight,auto:false});
+      const newCheat=recompute(entries).cheatDays;
+      save();closeModal();renderMain();
+      if(newCheat>oldCheat) showToast("🎉 Cheat Day earned!","cheat");
+      else if(mStatus==="fail") showToast("Logged as failure. Keep going! 💪","fail");
+      else if(mStatus==="leave") showToast("Leave noted. Rest up 🏥","info");
+      else showToast("Success logged! Great work 🔥","success");
+    }
+  };
+}
+
+function openNewModal(){modal="new";mStatus=null;mWeight="";renderModal();}
+function openEditModal(entry){modal={type:"edit",entry};mStatus=entry.status;mWeight=entry.weight!=null?""+entry.weight:"";renderModal();}
+function openResetModal(){modal="reset";renderModal();}
+function closeModal(){modal=null;renderModal();}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+load();renderMain();
+</script>
+</body>
+</html>
